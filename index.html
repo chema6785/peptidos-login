@@ -5,40 +5,66 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>Volver a la app</title>
+<title>Péptidos · Volver a la app</title>
 <style>
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b1522;color:#eef3f8;font:17px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
-main{max-width:360px}h1{font-size:24px;margin:0 0 8px}p{color:#9fb0c2;margin:0 0 22px}
+main{max-width:360px;width:100%}h1{font-size:24px;margin:0 0 8px}p{color:#9fb0c2;margin:0 0 22px}
 a.btn{display:block;padding:16px 20px;border-radius:16px;background:#22c3e6;color:#06202b;font-weight:700;text-decoration:none;font-size:18px}
-a.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+a.alt{display:inline-block;margin-top:16px;color:#9fb0c2;font-size:15px}
+a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.code{font-size:34px;font-weight:800;letter-spacing:5px;color:#22c3e6;margin:0 0 18px}
+small{display:block;color:#6f8297;font-size:13px;margin-top:22px}
+footer{margin-top:28px;font-size:13px}footer a{color:#6f8297}
 </style>
 </head>
 <body>
 <main>
-<h1 id="t">Ya has entrado</h1>
-<p id="p">Toca el botón para volver a la app.</p>
-<a class="btn" id="go" href="#">Volver a la app</a>
+<h1 id="t">Vuelve a la app</h1>
+<p id="p">Toca el botón para volver a Péptidos.</p>
+<div class="code" id="code" hidden></div>
+<a class="btn" id="go" href="peptidos://login">Volver a la app</a>
+<a class="alt" id="alt" href="peptidos://login">¿No se abre? Prueba aquí</a>
+<small id="tip">Si tampoco funciona, vuelve a Péptidos cambiando de app: la sesión se recoge sola.</small>
+<footer><a href="privacidad.html">Privacidad</a></footer>
 </main>
 <script>
-/* Google → Supabase → aquí (con la sesión en el #). La sesión se deja un momento en el servidor con el código
-   de un solo uso que solo conoce el móvil (?n=…) y la app la recoge sola; el botón vuelve a la app. */
+/* Dos usos:
+   1) Vuelta del inicio de sesión: Google → Supabase → aquí (con la sesión en el #). La sesión se deja un momento en el
+      servidor con el código de un solo uso que solo conoce el móvil (?n=…) y la app la recoge sola; el botón vuelve a la app.
+   2) Invitación para ver los ciclos de otra persona: ?c=CÓDIGO abre la app en peptidos://join?c=CÓDIGO. */
 (function(){
-  var SB='https://wiucptxrgjfzyoofpmnw.supabase.co',KEY='sb_publishable_60B7_bCTAP2pWOzKHCk1BQ_cekB4BR4';
-  var h=location.hash.replace(/^#/,''),q=new URLSearchParams(h),go=document.getElementById('go'),p=document.getElementById('p');
-  if(q.get('error')){document.getElementById('t').textContent='No se ha podido entrar';p.textContent=(q.get('error_description')||q.get('error')).replace(/\+/g,' ');}
+  var SB='https://wiucptxrgjfzyoofpmnw.supabase.co',KEY='sb_publishable_60B7_bCTAP2pWOzKHCk1BQ_cekB4BR4',PKG='es.chema6785.peptidos';
+  var $=function(i){return document.getElementById(i)},go=$('go'),alt=$('alt'),p=$('p'),t=$('t');
+  var android=/Android/i.test(navigator.userAgent),sp=new URLSearchParams(location.search);
+  function link(path,qs){var direct='peptidos://'+path+(qs?'?'+qs:'');
+    go.href=android?'intent://'+path+(qs?'?'+qs:'')+'#Intent;scheme=peptidos;package='+PKG+';end':direct;alt.href=direct}
+
+  var code=(sp.get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length===8){
+    document.title='Péptidos · Invitación';t.textContent='Te han compartido unos ciclos';
+    p.textContent='Abre la app Péptidos con este código para ver cuándo toca cada dosis y recibir los avisos. Hace falta tener la app instalada e iniciar sesión con Google.';
+    $('code').textContent=code;$('code').hidden=false;go.textContent='Abrir en la app';
+    $('tip').textContent='Si no se abre, entra en Péptidos → Ajustes → Compartido conmigo → Unirme con un código, y escribe el código.';
+    link('join','c='+code);return;
+  }
+
+  var h=location.hash.replace(/^#/,''),q=new URLSearchParams(h);
   var keep=new URLSearchParams();['access_token','refresh_token','expires_in','error','error_description'].forEach(function(k){if(q.get(k))keep.set(k,q.get(k))});
-  go.href='intent://login?'+keep.toString()+'#Intent;scheme=peptidos;package=es.chema6785.peptidos;end';
+  link('login',keep.toString());
   history.replaceState(null,'',location.pathname+location.search);
-  var n=new URLSearchParams(location.search).get('n');
-  function jump(){if(keep.get('access_token')&&/Android/i.test(navigator.userAgent))setTimeout(function(){location.href=go.href},300)}
-  if(n&&/^[a-f0-9]{32,64}$/.test(n)&&keep.get('access_token')){
+  if(q.get('error')){t.textContent='No se ha podido entrar';p.textContent=(q.get('error_description')||q.get('error')).replace(/\+/g,' ');return}
+  if(!keep.get('access_token'))return;
+  t.textContent='Ya has entrado';
+  var n=sp.get('n');
+  function jump(){if(android)setTimeout(function(){location.href=go.href},300)}
+  if(n&&/^[a-f0-9]{32,64}$/.test(n)){
     p.textContent='Guardando tu sesión…';
     var data={access_token:keep.get('access_token'),refresh_token:keep.get('refresh_token'),expires_in:keep.get('expires_in')};
     var ac=typeof AbortController==='function'?new AbortController():null,tm=ac?setTimeout(function(){ac.abort()},4000):null;
     fetch(SB+'/rest/v1/rpc/put_handoff',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify({p_n:n,p_data:data}),signal:ac?ac.signal:undefined})
       .then(function(r){if(tm)clearTimeout(tm);p.textContent=r.ok?'Listo. Vuelve a la app con el botón o cambiando de app: la sesión se recoge sola.':'Toca el botón para volver a la app.';jump()})
       .catch(function(){if(tm)clearTimeout(tm);p.textContent='Toca el botón para volver a la app.';jump()});
-  } else jump();
+  } else {p.textContent='Toca el botón para volver a la app.';jump()}
 })();
 </script>
 </body>
